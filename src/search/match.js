@@ -46,13 +46,6 @@ export function compareWord(typedWord, candidateWord) {
   return null;
 }
 
-function assignmentSignature(words) {
-  return words
-    .map(({ queryWord, candidateWord }) => `${queryWord}\u0000${candidateWord}`)
-    .sort()
-    .join('\u0001');
-}
-
 function betterState(candidate, current, partial) {
   if (!current) return true;
   if (partial && candidate.matchedWords.length !== current.matchedWords.length) {
@@ -64,18 +57,27 @@ function betterState(candidate, current, partial) {
     if (candidateLevel !== currentLevel) return candidateLevel < currentLevel;
   }
   if (candidate.scoreSum !== current.scoreSum) return candidate.scoreSum > current.scoreSum;
-  return assignmentSignature(candidate.matchedWords) < assignmentSignature(current.matchedWords);
+  const candidateWords = candidate.matchedWords.map((word) => word.candidateWord).sort();
+  const currentWords = current.matchedWords.map((word) => word.candidateWord).sort();
+  for (let index = 0; index < candidateWords.length; index += 1) {
+    if (candidateWords[index] !== currentWords[index]) return candidateWords[index] < currentWords[index];
+  }
+  return false;
 }
 
 /**
  * Find the best injective assignment from query words to name words. The
- * recursive backtracking considers every distinct assignment; it never
- * commits a short query token before seeing the other query words. A maximum
- * matching of the remaining edges prunes branches that cannot improve a result.
+ * Recursive backtracking tries every distinct assignment and never commits a
+ * short query token before seeing the other query words.
  */
 export function bestDistinctPairing(queryWords, candidateWords, { partial = false } = {}) {
+  const minimumPartialCount = Math.ceil(queryWords.length / 2);
   if (queryWords.length === 0 || candidateWords.length === 0) {
     return { complete: queryWords.length === 0, matchedCount: 0, matchedWords: [], scoreSum: 0, spellingCount: 0 };
+  }
+  if ((!partial && queryWords.length > candidateWords.length)
+    || (partial && minimumPartialCount > candidateWords.length)) {
+    return { complete: false, matchedCount: 0, matchedWords: [], scoreSum: 0, spellingCount: 0 };
   }
 
   const edges = queryWords.map((queryWord, queryIndex) => ({
@@ -87,62 +89,12 @@ export function bestDistinctPairing(queryWords, candidateWords, { partial = fals
     }),
   }));
 
-  if (!partial && (queryWords.length > candidateWords.length || edges.some((edge) => edge.matches.length === 0))) {
-    return { complete: false, matchedCount: 0, matchedWords: [], scoreSum: 0, spellingCount: 0 };
-  }
-
-  // Most-constrained words first cuts the state space without changing which
-  // assignments are considered. Original indices restore readable output.
-  const orderedEdges = [...edges].sort((a, b) => a.matches.length - b.matches.length || a.queryIndex - b.queryIndex);
-  for (const edge of orderedEdges) {
-    edge.matches.sort((a, b) => b.score - a.score || a.candidateIndex - b.candidateIndex);
-  }
-
   const usedCandidates = new Set();
   const selected = [];
-  const upperBoundCache = new Map();
   let best = null;
 
-  // Exact maximum matching over the remaining graph gives a safe upper bound
-  // for pruning. It is small because company names have only a few words.
-  function maximumRemainingMatches(position) {
-    const key = `${position}:${[...usedCandidates].sort((a, b) => a - b).join(',')}`;
-    if (upperBoundCache.has(key)) return upperBoundCache.get(key);
-    const candidateOwner = new Map();
-
-    function assign(edgePosition, seenCandidates) {
-      for (const match of orderedEdges[edgePosition].matches) {
-        if (usedCandidates.has(match.candidateIndex) || seenCandidates.has(match.candidateIndex)) continue;
-        seenCandidates.add(match.candidateIndex);
-        const previousOwner = candidateOwner.get(match.candidateIndex);
-        if (previousOwner === undefined || assign(previousOwner, seenCandidates)) {
-          candidateOwner.set(match.candidateIndex, edgePosition);
-          return true;
-        }
-      }
-      return false;
-    }
-
-    for (let edgePosition = position; edgePosition < orderedEdges.length; edgePosition += 1) {
-      assign(edgePosition, new Set());
-    }
-    upperBoundCache.set(key, candidateOwner.size);
-    return candidateOwner.size;
-  }
-
-  function optimisticRemainingScore(position, needed) {
-    if (needed <= 0) return 0;
-    const bestPerWord = orderedEdges.slice(position).flatMap((edge) => {
-      const available = edge.matches.filter((match) => !usedCandidates.has(match.candidateIndex));
-      return available.length ? [Math.max(...available.map((match) => match.score))] : [];
-    });
-    bestPerWord.sort((a, b) => b - a);
-    if (bestPerWord.length < needed) return -Infinity;
-    return bestPerWord.slice(0, needed).reduce((sum, score) => sum + score, 0);
-  }
-
-  function visit(position, scoreSum, spellingCount) {
-    if (position === orderedEdges.length) {
+  function visit(queryIndex, scoreSum, spellingCount) {
+    if (queryIndex === edges.length) {
       if (!partial && selected.length !== queryWords.length) return;
       const candidate = {
         matchedWords: [...selected],
@@ -153,17 +105,7 @@ export function bestDistinctPairing(queryWords, candidateWords, { partial = fals
       return;
     }
 
-    const possible = selected.length + maximumRemainingMatches(position);
-    if (!partial && possible < queryWords.length) return;
-    if (partial && best) {
-      if (possible < best.matchedWords.length) return;
-      if (possible === best.matchedWords.length) {
-        const needed = best.matchedWords.length - selected.length;
-        if (scoreSum + optimisticRemainingScore(position, needed) < best.scoreSum) return;
-      }
-    }
-
-    const edge = orderedEdges[position];
+    const edge = edges[queryIndex];
     for (const match of edge.matches) {
       if (usedCandidates.has(match.candidateIndex)) continue;
       usedCandidates.add(match.candidateIndex);
@@ -173,21 +115,20 @@ export function bestDistinctPairing(queryWords, candidateWords, { partial = fals
         score: match.score,
         kind: match.kind,
       });
-      visit(position + 1, scoreSum + match.score, spellingCount + (match.kind === 'spelling' ? 1 : 0));
+      visit(queryIndex + 1, scoreSum + match.score, spellingCount + (match.kind === 'spelling' ? 1 : 0));
       selected.pop();
       usedCandidates.delete(match.candidateIndex);
     }
 
-    if (partial) visit(position + 1, scoreSum, spellingCount);
+    if (partial) visit(queryIndex + 1, scoreSum, spellingCount);
   }
 
   visit(0, 0, 0);
   if (!best) best = { matchedWords: [], scoreSum: 0, spellingCount: 0 };
 
   const matchedWords = [...best.matchedWords].sort((a, b) => {
-    const aIndex = queryWords.indexOf(a.queryWord);
-    const bIndex = queryWords.indexOf(b.queryWord);
-    return aIndex - bIndex || a.candidateWord.localeCompare(b.candidateWord, 'en');
+    return queryWords.indexOf(a.queryWord) - queryWords.indexOf(b.queryWord)
+      || a.candidateWord.localeCompare(b.candidateWord, 'en');
   });
   return {
     complete: matchedWords.length === queryWords.length,
@@ -210,7 +151,7 @@ export function joinedNameMatch(queryWords, candidateWords) {
 
   const queryForm = spellingForm(query);
   const candidateForm = spellingForm(candidate);
-  if (candidate.startsWith(query) || candidateForm.startsWith(queryForm)) {
+  if (candidate.startsWith(query)) {
     return { level: 'B', score: 0.85, kind: 'joined-prefix', matchedWords: joinedWords };
   }
 

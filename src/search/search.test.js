@@ -94,6 +94,7 @@ describe('normalization and word comparison', () => {
       ],
     });
     expect(joinedNameMatch(['devgiri', 'chemicalx'], ['devgiri', 'chemicals'])).toMatchObject({ level: 'C', score: 0.7 });
+    expect(joinedNameMatch(['zefiruslogistics'], ['zephyrus', 'logistics']).level).toBe('C');
   });
 });
 
@@ -121,6 +122,29 @@ describe('real CSV acceptance cases', () => {
     expect(result.results.every((item) => item.level === level)).toBe(true);
     expect(result.results.at(-1).company.name).toBe('Lotusfield Chemicals (India) Limited');
     expect(result.results.at(-1).matchedField).toBe('old_name');
+    if (query === 'devgiri chemicals privte limted') {
+      expect(result.results.every((item) => item.exactFullName === false)).toBe(true);
+    }
+  });
+
+  it.each([
+    'Manthan Logistics P',
+    'Manthan Logistics Pr',
+    'Manthan Logistics Pri',
+    'Manthan Logistics Priv',
+    'Manthan Logistics Priva',
+    'Manthan Logistics Privat',
+    'Manthan Logistics Private',
+    'Manthan Logistics L',
+    'Manthan Logistics Li',
+    'Manthan Logistics Lim',
+    'Manthan Logistics Limi',
+    'Manthan Logistics Limit',
+    'Manthan Logistics Limited',
+  ])('treats the half-typed suffix in "%s" as filler', (query) => {
+    const result = search(index, query);
+    expect(result.mode).toBe('name');
+    expect(result.results).toHaveLength(7);
   });
 
   it('returns the approved Vasundhara, Arohan, and Zefirus result orders', () => {
@@ -270,6 +294,18 @@ describe('real CSV acceptance cases', () => {
     expect(closest.results[0].editDistance).toBe(1);
   });
 
+  it.each([
+    'CIN: U16488TG1997PTC100685',
+    'CIN U16488TG1997PTC100685',
+    '(U16488TG1997PTC100685),',
+    'Manthan Logistics U16488TG1997PTC100685',
+  ])('extracts a pasted full company number from "%s"', (query) => {
+    const result = search(index, query);
+    expect(result.mode).toBe('number');
+    expect(result.numberMatchType).toBe('exact');
+    expect(result.results.map((item) => item.company.company_number)).toEqual(['U16488TG1997PTC100685']);
+  });
+
   it('preserves pre-filter totals when the selected state hides every complete match', () => {
     const result = search(index, 'devgiri chemicals', { state: 'Kerala' });
     expect(result.totalBeforeFilters).toBe(6);
@@ -332,7 +368,6 @@ describe('real CSV acceptance cases', () => {
     expect(smallIndex.companies[0].company).toBe(companies[0]);
     expect(smallIndex.companies[0].companyNumber).toBe(companies[0].company_number);
     expect(typeof smallIndex.companies[0].companyNumber).toBe('string');
-    expect(index.vocabulary.length).toBeLessThan(50);
   });
 
   it('uses current-name matching when a record has an otherwise equal old-name match', () => {

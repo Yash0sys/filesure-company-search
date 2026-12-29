@@ -95,11 +95,17 @@ export function prepareQuery(value) {
   const original = String(value ?? '').slice(0, 100);
   const normalized = normaliseText(original);
   const words = normalized ? normalized.split(' ') : [];
+  const lastWord = words.at(-1);
+  const isHalfTypedSuffix = words.length > 1
+    && ['private', 'pvt', 'limited', 'ltd'].some((suffix) => suffix.startsWith(lastWord));
+  const meaningfulWords = words.filter((word, index) => (
+    !(isHalfTypedSuffix && index === words.length - 1) && !isFillerWord(word)
+  ));
   return {
     original,
     normalized,
     words,
-    meaningfulWords: words.filter((word) => !isFillerWord(word)),
+    meaningfulWords,
     typeIndicator: typeIndicatorFromTokens(words),
     hasEnglishLettersOrDigits: /[a-z0-9]/i.test(original.normalize('NFD').replace(/[\u0300-\u036f]/g, '')),
   };

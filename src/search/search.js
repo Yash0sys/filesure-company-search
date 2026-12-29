@@ -219,9 +219,13 @@ function baseResponse(index, { mode, query = '', normalizedQuery = '', hint = nu
 }
 
 function numberQuery(value) {
-  const normalized = value.replace(/[\s\-./]/g, '').toUpperCase();
-  if (!/^[A-Z0-9]+$/.test(normalized) || (normalized.match(/\d/g) ?? []).length < 5) return null;
-  return normalized;
+  const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const fullCompanyNumber = normalized.match(/[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}/);
+  if (fullCompanyNumber) return fullCompanyNumber[0];
+
+  const withoutLabel = normalized.replace(/^(?:COMPANYNUMBER|COMPANYNO|CINNO|CIN)/, '');
+  if ((withoutLabel.match(/\d/g) ?? []).length < 5) return null;
+  return withoutLabel;
 }
 
 function numberResults(index, normalized) {
@@ -287,13 +291,11 @@ function numberResults(index, normalized) {
 }
 
 export function buildIndex(companies) {
-  const vocabulary = new Set();
   const states = new Set();
   const statuses = new Set();
   const indexed = companies.map((company) => {
     const currentName = prepareName(company.name);
     const oldName = company.old_name ? prepareName(company.old_name) : null;
-    for (const word of [...currentName.meaningfulWords, ...(oldName?.meaningfulWords ?? [])]) vocabulary.add(word);
     states.add(company.state);
     statuses.add(company.status);
     return {
@@ -306,7 +308,6 @@ export function buildIndex(companies) {
 
   return {
     companies: indexed,
-    vocabulary: [...vocabulary].sort((a, b) => compareText(a, b)),
     states: [...states].filter(Boolean).sort((a, b) => compareText(a, b)),
     statuses: [...statuses].filter(Boolean).sort((a, b) => compareText(a, b)),
   };
