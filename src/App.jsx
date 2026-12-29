@@ -1,4 +1,38 @@
+import { useEffect, useState } from 'react';
+import { loadCompanies } from './data/loadCompanies.js';
+import ResultList from './components/ResultList.jsx';
+
 export default function App() {
+  const [companies, setCompanies] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let isCurrentRequest = true;
+    const controller = new AbortController();
+
+    setStatus('loading');
+    loadCompanies({ signal: controller.signal })
+      .then((records) => {
+        if (!isCurrentRequest) return;
+        setCompanies(records);
+        setStatus('ready');
+      })
+      .catch((error) => {
+        if (!isCurrentRequest || error.name === 'AbortError') return;
+        setStatus('error');
+      });
+
+    return () => {
+      isCurrentRequest = false;
+      controller.abort();
+    };
+  }, [retryCount]);
+
+  function retryLoading() {
+    setRetryCount((count) => count + 1);
+  }
+
   return (
     <div className="page-shell">
       <header className="site-header">
@@ -11,24 +45,36 @@ export default function App() {
 
       <main className="main-content" id="home">
         <div className="eyebrow"><span className="eyebrow-dot" /> Company intelligence</div>
-        <h1>Find the right company.</h1>
-        <p className="intro">Search Indian company records by name or company number.</p>
+        <h1>Company records</h1>
+        <p className="intro">A clear view of the supplied company list.</p>
 
-        <section className="search-panel" aria-label="Company search">
-          <label htmlFor="company-query">Company name or number</label>
-          <div className="search-row">
-            <input id="company-query" type="search" placeholder="e.g. Manthan Logistics or company number" />
-            <button type="button" aria-label="Search companies">
-              <span aria-hidden="true">⌕</span> Search
+        {status === 'loading' && (
+          <section className="message-panel" role="status" aria-live="polite">
+            <span className="loading-indicator" aria-hidden="true" />
+            <span>Loading companies…</span>
+          </section>
+        )}
+
+        {status === 'error' && (
+          <section className="message-panel error-panel" role="alert">
+            <div>
+              <h2>Could not load the company list</h2>
+              <p>Check your connection and try loading the records again.</p>
+            </div>
+            <button className="retry-button" type="button" onClick={retryLoading}>
+              Retry
             </button>
-          </div>
-          <p className="panel-hint">Search will be available when the company list is connected.</p>
-        </section>
+          </section>
+        )}
 
-        <div className="trust-note">
-          <span className="shield" aria-hidden="true">✓</span>
-          <span>Clear company details to help you check the right record.</span>
-        </div>
+        {status === 'ready' && (
+          <>
+            <p className="company-count" aria-live="polite">
+              <strong>{companies.length}</strong> companies loaded
+            </p>
+            <ResultList companies={companies} />
+          </>
+        )}
       </main>
 
       <footer>Take-home project with made-up data. Not the official FileSure site.</footer>
