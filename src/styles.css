@@ -47,7 +47,7 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .search-input-wrap input:focus-visible, .filters select:focus-visible, .search-examples button:focus-visible, .clear-search:focus-visible, .clear-filters:focus-visible, .show-more:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 .clear-search { position: absolute; right: 10px; min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--blue); font-weight: 650; cursor: pointer; }
 .search-examples { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
-.search-examples button { padding: 0; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; }
+.search-examples button { display: inline-flex; min-height: 44px; align-items: center; vertical-align: middle; padding: 0 3px; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; }
 .filters { display: flex; align-items: end; gap: 14px; margin-top: 18px; }
 .filters label { flex: 1; }
 .filters select { width: 100%; min-height: 44px; padding: 0 34px 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; background: white; color: #111827; font-size: 16px; }
@@ -61,7 +61,6 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .match-detail { margin: 8px 0 0; color: #4b5563; font-size: 12px; }
 .result-card mark { padding: 0 1px; border-radius: 2px; background: #fef3c7; color: inherit; }
 .show-more { display: block; min-height: 44px; margin: 18px auto 0; padding: 0 22px; border: 1px solid #bfdbfe; border-radius: 8px; background: white; color: var(--blue); font-weight: 650; cursor: pointer; }
-.copy-button { min-height: 44px; }
 .no-results h2 { overflow-wrap: anywhere; }
 .filter-empty { justify-content: space-between; }
 .filter-empty p { margin: 0; }
@@ -84,8 +83,9 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .company-number { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f2f4; color: #6b7280; font-size: 11px; }
 .number-value { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .company-number code { color: #374151; font-size: 12px; overflow-wrap: anywhere; text-align: right; }
-.copy-button { min-height: 32px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #374151; font-size: 11px; font-weight: 600; cursor: pointer; }
+.copy-button { min-height: 44px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #374151; font-size: 11px; font-weight: 600; cursor: pointer; }
 .copy-button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .message-panel { display: flex; align-items: center; gap: 12px; margin-top: 30px; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: white; color: #374151; }
 .loading-indicator { width: 18px; height: 18px; border: 2px solid #dbeafe; border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -95,7 +95,9 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .retry-button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--blue); color: white; font-weight: 650; cursor: pointer; }
 .retry-button:focus-visible, a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 
-footer { padding: 18px 20px; border-top: 1px solid var(--border); color: #6b7280; text-align: center; font-size: 12px; }
+footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 18px; padding: 18px 20px; border-top: 1px solid var(--border); color: #6b7280; text-align: center; font-size: 12px; }
+.dataset-download { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+.dataset-download:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; border-radius: 2px; }
 
 @media (max-width: 520px) {
   .site-header { height: 64px; padding: 0 20px; }

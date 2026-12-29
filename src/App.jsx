@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCompanies } from './data/loadCompanies.js';
 import { buildIndex, search } from './search/search.js';
 import { useUrlState } from './hooks/useUrlState.js';
@@ -14,6 +14,7 @@ export default function App() {
   const [status, setStatus] = useState('loading');
   const [retryCount, setRetryCount] = useState(0);
   const [urlState, setUrlState] = useUrlState();
+  const searchInputRef = useRef(null);
   const deferredQuery = useDeferredValue(urlState.query);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -56,6 +57,10 @@ export default function App() {
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [urlState.query, urlState.state, urlState.status]);
 
   function update(patch) { setUrlState((previous) => ({ ...previous, ...patch })); }
+  function clearFilters() {
+    update({ state: '', status: '' });
+    searchInputRef.current?.focus();
+  }
 
   const hasFilters = Boolean(urlState.state || urlState.status);
   const hiddenByFilters = result && result.results.length === 0 && result.totalResultsBeforeFilters > 0 && hasFilters;
@@ -80,16 +85,16 @@ export default function App() {
         {status === 'error' && <section className="message-panel error-panel" role="alert"><div><h2>Could not load the company list</h2><p>Check your connection and try loading the records again.</p></div><button className="retry-button" type="button" onClick={() => setRetryCount((count) => count + 1)}>Retry</button></section>}
         {status === 'ready' && result && (
           <>
-            <SearchBox value={urlState.query} onChange={(query) => update({ query })} />
+            <SearchBox value={urlState.query} inputRef={searchInputRef} onChange={(query) => update({ query })} />
             <Filters states={index.states} statuses={index.statuses} state={urlState.state} status={urlState.status}
               stateCounts={result.stateCounts} statusCounts={result.statusCounts}
-              onChange={update} onClear={() => update({ state: '', status: '' })} />
+              onChange={update} onClear={clearFilters} />
             {result.results.length > 0 && !hiddenByFilters && !(result.mode === 'browse' && !hasFilters) && <p className="company-count" aria-live="polite">
               <strong>{hiddenByFilters ? result.totalResultsBeforeFilters : result.results.length}</strong>{' '}
               {hiddenByFilters ? 'matches before filters' : result.results.length === 1 ? 'company found' : 'companies found'}
               {result.mode === 'number' && result.numberMatchLabel && <span className="number-match-label">{result.numberMatchLabel}</span>}
             </p>}
-            {messageKind && <Message kind={messageKind} query={urlState.query} filterCount={result.totalResultsBeforeFilters} numberMatchMessage={result.numberMatchMessage} onClearFilters={() => update({ state: '', status: '' })} />}
+            {messageKind && <Message kind={messageKind} query={urlState.query} filterCount={result.totalResultsBeforeFilters} numberMatchMessage={result.numberMatchMessage} onClearFilters={clearFilters} />}
             {result.results.length > 0 && !(result.mode === 'browse' && !hasFilters) && (
               <>
                 <ResultList results={result.results.slice(0, visibleCount)} nameCounts={nameCounts} numberMatchLabel={result.numberMatchLabel} />
@@ -99,7 +104,12 @@ export default function App() {
           </>
         )}
       </main>
-      <footer>Take-home project with made-up data. Not the official FileSure site.</footer>
+      <footer>
+        <span>Take-home project with made-up data. Not the official FileSure site.</span>
+        <a className="dataset-download" href="https://careers.filesure.in/public/data/companies.csv">
+          Download the company list (CSV)
+        </a>
+      </footer>
     </div>
   );
 }

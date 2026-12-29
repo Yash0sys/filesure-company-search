@@ -46,7 +46,7 @@ export default function ResultCard({ result, duplicateCount = 1, numberMatchLabe
         <div><dt>Paid-up capital</dt><dd>{formatPaidUpCapital(company.paid_up_capital_inr)}</dd></div>
         <div><dt>Type</dt><dd>{getCompanyType(company.name)}</dd></div>
       </dl>
-      <div className="company-number"><span>Company number</span><div className="number-value"><code>{company.company_number}</code><button className="copy-button" type="button" aria-label={`Copy company number ${company.company_number}`} onClick={copyCompanyNumber}>{copyLabel}</button></div></div>
+      <div className="company-number"><span>Company number</span><div className="number-value"><code>{company.company_number}</code><button className="copy-button" type="button" aria-label={`Copy company number ${company.company_number}`} onClick={copyCompanyNumber}>{copyLabel}</button><span className="sr-only" role="status" aria-live="polite">{copyLabel === 'Copied' ? `Copied company number ${company.company_number}` : copyLabel === 'Copy failed' ? `Could not copy company number ${company.company_number}` : ''}</span></div></div>
     </article>
   );
 }

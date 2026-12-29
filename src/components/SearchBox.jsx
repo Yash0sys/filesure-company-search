@@ -1,9 +1,19 @@
-export default function SearchBox({ value, onChange }) {
+import { useRef } from 'react';
+
+export default function SearchBox({ value, onChange, inputRef: suppliedInputRef }) {
+  const localInputRef = useRef(null);
+  const inputRef = suppliedInputRef ?? localInputRef;
+  const hasQueryText = value.trim().length > 0;
+  function chooseExample(query) {
+    onChange(query);
+    inputRef.current?.focus();
+  }
   return (
     <div className="search-box">
       <label htmlFor="company-search">Search companies</label>
       <div className="search-input-wrap">
         <input
+          ref={inputRef}
           id="company-search"
           type="text"
           value={value}
@@ -13,13 +23,13 @@ export default function SearchBox({ value, onChange }) {
           onKeyDown={(event) => { if (event.key === 'Escape') onChange(''); }}
           autoFocus={window.matchMedia('(min-width: 700px)').matches}
         />
-        {value && <button type="button" className="clear-search" onClick={() => onChange('')} aria-label="Clear search">Clear</button>}
+        {hasQueryText && <button type="button" className="clear-search" onClick={() => { onChange(''); inputRef.current?.focus(); }} aria-label="Clear search">Clear</button>}
       </div>
-      {!value && (
+      {!hasQueryText && (
         <p className="search-examples">
-          Try <button type="button" onClick={() => onChange('Devgri Chemicals')}>Devgri Chemicals</button>,{' '}
-          <button type="button" onClick={() => onChange('Everline Foods')}>Everline Foods</button>, or{' '}
-          <button type="button" onClick={() => onChange('100685')}>100685</button>.
+          Try <button type="button" onClick={() => chooseExample('Devgri Chemicals')}>Devgri Chemicals</button>,{' '}
+          <button type="button" onClick={() => chooseExample('Everline Foods')}>Everline Foods</button>, or{' '}
+          <button type="button" onClick={() => chooseExample('100685')}>100685</button>.
         </p>
       )}
     </div>
