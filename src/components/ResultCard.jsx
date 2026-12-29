@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { formatIncorporationDate, formatPaidUpCapital, getCompanyType } from '../utils/format.js';
 
-const STATUS_CLASSES = {
-  Active: 'status-active',
-  'Strike Off': 'status-strike-off',
-  'Under Liquidation': 'status-liquidation',
-  Amalgamated: 'status-amalgamated',
-};
+const STATUS_CLASSES = { Active: 'status-active', 'Strike Off': 'status-strike-off', 'Under Liquidation': 'status-liquidation', Amalgamated: 'status-amalgamated' };
 
-export default function ResultCard({ company }) {
+function HighlightedText({ text, matchedWords = [], enabled }) {
+  if (!enabled || matchedWords.length === 0) return text;
+  const tokens = [...new Set(matchedWords.map((pair) => pair.candidateWord).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!tokens.length) return text;
+  const escaped = tokens.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pieces = String(text ?? '').split(new RegExp(`(${escaped.join('|')})`, 'ig'));
+  return pieces.map((piece, index) => tokens.some((word) => word.toLowerCase() === piece.toLowerCase())
+    ? <mark key={`${piece}-${index}`}>{piece}</mark> : piece);
+}
+
+export default function ResultCard({ result, duplicateCount = 1, numberMatchLabel }) {
+  const { company, matchedField, matchedWords, numberMatchType } = result;
   const [copyLabel, setCopyLabel] = useState('Copy');
   const statusClass = STATUS_CLASSES[company.status] ?? 'status-default';
 
@@ -23,50 +29,24 @@ export default function ResultCard({ company }) {
     }
   }
 
+  const nameMatched = matchedField === 'current_name';
+  const oldNameMatched = matchedField === 'old_name';
   return (
     <article className="result-card">
-      <div className="card-heading">
-        <h2>{company.name}</h2>
-        <span className={`status-badge ${statusClass}`}>{company.status}</span>
-      </div>
-
-      {company.old_name && (
-        <p className="former-name"><span>Formerly:</span> {company.old_name}</p>
-      )}
-
+      <div className="card-heading"><h2><HighlightedText text={company.name} matchedWords={matchedWords} enabled={nameMatched} /></h2><span className={`status-badge ${statusClass}`}>{company.status}</span></div>
+      {duplicateCount > 1 && <p className="duplicate-warning">{duplicateCount} companies have this name. Check state, date and number.</p>}
+      {company.old_name && <p className="former-name"><span>Formerly:</span>{' '}
+        <HighlightedText text={company.old_name} matchedWords={matchedWords} enabled={oldNameMatched} />
+        {oldNameMatched && <span className="match-tag">Matched old name</span>}
+      </p>}
+      {(numberMatchType || result.level) && <p className="match-detail">{numberMatchType ? numberMatchLabel : `${result.level === 'P' ? 'Partial' : `Level ${result.level}`} match by ${oldNameMatched ? 'former name' : 'name'}`}</p>}
       <dl className="company-details">
-        <div>
-          <dt>State</dt>
-          <dd>{company.state}</dd>
-        </div>
-        <div>
-          <dt>Incorporated</dt>
-          <dd>{formatIncorporationDate(company.incorporated)}</dd>
-        </div>
-        <div>
-          <dt>Paid-up capital</dt>
-          <dd>{formatPaidUpCapital(company.paid_up_capital_inr)}</dd>
-        </div>
-        <div>
-          <dt>Type</dt>
-          <dd>{getCompanyType(company.name)}</dd>
-        </div>
+        <div><dt>State</dt><dd>{company.state}</dd></div>
+        <div><dt>Incorporated</dt><dd>{formatIncorporationDate(company.incorporated)}</dd></div>
+        <div><dt>Paid-up capital</dt><dd>{formatPaidUpCapital(company.paid_up_capital_inr)}</dd></div>
+        <div><dt>Type</dt><dd>{getCompanyType(company.name)}</dd></div>
       </dl>
-
-      <div className="company-number">
-        <span>Company number</span>
-        <div className="number-value">
-          <code>{company.company_number}</code>
-          <button
-            className="copy-button"
-            type="button"
-            aria-label={`Copy company number ${company.company_number}`}
-            onClick={copyCompanyNumber}
-          >
-            {copyLabel}
-          </button>
-        </div>
-      </div>
+      <div className="company-number"><span>Company number</span><div className="number-value"><code>{company.company_number}</code><button className="copy-button" type="button" aria-label={`Copy company number ${company.company_number}`} onClick={copyCompanyNumber}>{copyLabel}</button></div></div>
     </article>
   );
 }
