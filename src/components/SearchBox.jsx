@@ -5,7 +5,7 @@ export default function SearchBox({ value, onChange }) {
       <div className="search-input-wrap">
         <input
           id="company-search"
-          type="search"
+          type="text"
           value={value}
           maxLength={100}
           placeholder="Name, former name, or company number"

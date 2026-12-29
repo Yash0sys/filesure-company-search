@@ -39,7 +39,7 @@ export default function ResultCard({ result, duplicateCount = 1, numberMatchLabe
         <HighlightedText text={company.old_name} matchedWords={matchedWords} enabled={oldNameMatched} />
         {oldNameMatched && <span className="match-tag">Matched old name</span>}
       </p>}
-      {(numberMatchType || result.level) && <p className="match-detail">{numberMatchType ? numberMatchLabel : `${result.level === 'P' ? 'Partial' : `Level ${result.level}`} match by ${oldNameMatched ? 'former name' : 'name'}`}</p>}
+      {numberMatchType && <p className="match-detail">{numberMatchLabel}</p>}
       <dl className="company-details">
         <div><dt>State</dt><dd>{company.state}</dd></div>
         <div><dt>Incorporated</dt><dd>{formatIncorporationDate(company.incorporated)}</dd></div>

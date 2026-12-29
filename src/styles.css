@@ -41,11 +41,11 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .company-count { margin: 30px 0 14px; color: var(--muted); font-size: 14px; }
 .company-count strong { color: #111827; font-size: 16px; }
 .search-box { margin-top: 30px; }
-.search-box > label, .filters label { display: grid; gap: 7px; color: #374151; font-size: 13px; font-weight: 650; }
+.search-box > label, .filters label { display: grid; gap: 10px; color: #374151; font-size: 13px; font-weight: 650; }
 .search-input-wrap { position: relative; display: flex; align-items: center; }
 .search-input-wrap input { width: 100%; min-height: 54px; padding: 0 76px 0 16px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #111827; font-size: 16px; }
 .search-input-wrap input:focus-visible, .filters select:focus-visible, .search-examples button:focus-visible, .clear-search:focus-visible, .clear-filters:focus-visible, .show-more:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
-.clear-search { position: absolute; right: 10px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--blue); font-weight: 650; cursor: pointer; }
+.clear-search { position: absolute; right: 10px; min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--blue); font-weight: 650; cursor: pointer; }
 .search-examples { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
 .search-examples button { padding: 0; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; }
 .filters { display: flex; align-items: end; gap: 14px; margin-top: 18px; }
@@ -53,7 +53,7 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .filters select { width: 100%; min-height: 44px; padding: 0 34px 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; background: white; color: #111827; font-size: 16px; }
 .clear-filters { min-height: 44px; padding: 0 13px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--blue); font-weight: 650; cursor: pointer; }
 .result-note { margin: 20px 0 14px; color: #374151; font-size: 14px; }
-.hint-panel, .no-results { display: block; }
+.hint-panel, .no-results { display: flex; flex-direction: column; align-items: flex-start; }
 .hint-panel h2, .no-results h2 { margin: 0 0 7px; font-size: 16px; }
 .hint-panel p, .no-results p { margin: 6px 0 0; color: var(--muted); line-height: 1.55; }
 .duplicate-warning { margin: 8px 0 0; color: #92400e; font-size: 12px; }
@@ -61,6 +61,10 @@ h1 { margin: 18px 0 12px; font-size: clamp(36px, 6vw, 54px); line-height: 1.08; 
 .match-detail { margin: 8px 0 0; color: #4b5563; font-size: 12px; }
 .result-card mark { padding: 0 1px; border-radius: 2px; background: #fef3c7; color: inherit; }
 .show-more { display: block; min-height: 44px; margin: 18px auto 0; padding: 0 22px; border: 1px solid #bfdbfe; border-radius: 8px; background: white; color: var(--blue); font-weight: 650; cursor: pointer; }
+.copy-button { min-height: 44px; }
+.no-results h2 { overflow-wrap: anywhere; }
+.filter-empty { justify-content: space-between; }
+.filter-empty p { margin: 0; }
 .result-list { display: grid; gap: 12px; }
 .result-card { min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: white; box-shadow: 0 4px 14px rgba(17, 24, 39, .035); }
 .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -95,7 +99,8 @@ footer { padding: 18px 20px; border-top: 1px solid var(--border); color: #6b7280
 
 @media (max-width: 520px) {
   .site-header { height: 64px; padding: 0 20px; }
-  .main-content { padding: 72px 0 88px; }
+  .main-content { padding: 24px 0 32px; }
+  h1 { margin: 8px 0; }
   .intro { font-size: 15px; }
   .company-details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .result-card { padding: 16px; }
@@ -104,7 +109,7 @@ footer { padding: 18px 20px; border-top: 1px solid var(--border); color: #6b7280
   .number-value { width: 100%; justify-content: space-between; flex-wrap: wrap; }
   .company-number code { text-align: left; }
   .error-panel { flex-direction: column; }
-  .filters { align-items: stretch; flex-direction: column; gap: 12px; }
+  .filters { align-items: end; flex-direction: row; gap: 8px; }
   .clear-filters { align-self: flex-start; }
   footer { line-height: 1.5; }
 }

@@ -46,6 +46,13 @@ export default function App() {
   const result = useMemo(() => index ? search(index, deferredQuery, { state: urlState.state, status: urlState.status }) : null,
     [index, deferredQuery, urlState.state, urlState.status]);
 
+  useEffect(() => {
+    if (!index) return;
+    const state = index.states.includes(urlState.state) ? urlState.state : '';
+    const companyStatus = index.statuses.includes(urlState.status) ? urlState.status : '';
+    if (state !== urlState.state || companyStatus !== urlState.status) update({ state, status: companyStatus });
+  }, [index, urlState.state, urlState.status]);
+
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [urlState.query, urlState.state, urlState.status]);
 
   function update(patch) { setUrlState((previous) => ({ ...previous, ...patch })); }
@@ -68,7 +75,7 @@ export default function App() {
       <main className="main-content" id="home">
         <div className="eyebrow"><span className="eyebrow-dot" /> Company intelligence</div>
         <h1>Find a company</h1>
-        <p className="intro">Search the supplied company records by current name, former name, or company number.</p>
+        <p className="intro">Search 600 sample company records by current name, former name, or company number.</p>
         {status === 'loading' && <section className="message-panel" role="status" aria-live="polite"><span className="loading-indicator" aria-hidden="true" /><span>Loading companies…</span></section>}
         {status === 'error' && <section className="message-panel error-panel" role="alert"><div><h2>Could not load the company list</h2><p>Check your connection and try loading the records again.</p></div><button className="retry-button" type="button" onClick={() => setRetryCount((count) => count + 1)}>Retry</button></section>}
         {status === 'ready' && result && (
@@ -77,13 +84,13 @@ export default function App() {
             <Filters states={index.states} statuses={index.statuses} state={urlState.state} status={urlState.status}
               stateCounts={result.stateCounts} statusCounts={result.statusCounts}
               onChange={update} onClear={() => update({ state: '', status: '' })} />
-            {(result.results.length > 0 || hiddenByFilters) && <p className="company-count" aria-live="polite">
+            {result.results.length > 0 && !hiddenByFilters && !(result.mode === 'browse' && !hasFilters) && <p className="company-count" aria-live="polite">
               <strong>{hiddenByFilters ? result.totalResultsBeforeFilters : result.results.length}</strong>{' '}
               {hiddenByFilters ? 'matches before filters' : result.results.length === 1 ? 'company found' : 'companies found'}
               {result.mode === 'number' && result.numberMatchLabel && <span className="number-match-label">{result.numberMatchLabel}</span>}
             </p>}
-            {messageKind && <Message kind={messageKind} query={urlState.query} numberMatchMessage={result.numberMatchMessage} onClearFilters={() => update({ state: '', status: '' })} />}
-            {result.results.length > 0 && (
+            {messageKind && <Message kind={messageKind} query={urlState.query} filterCount={result.totalResultsBeforeFilters} numberMatchMessage={result.numberMatchMessage} onClearFilters={() => update({ state: '', status: '' })} />}
+            {result.results.length > 0 && !(result.mode === 'browse' && !hasFilters) && (
               <>
                 <ResultList results={result.results.slice(0, visibleCount)} nameCounts={nameCounts} numberMatchLabel={result.numberMatchLabel} />
                 {visibleCount < result.results.length && <button className="show-more" type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>Show more</button>}
