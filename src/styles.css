@@ -457,8 +457,9 @@ footer {
 .state-map-region { fill: #e9ebef; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .state-map-region.is-data-state { cursor: pointer; transition: fill .16s ease, stroke-width .16s ease; }
 .state-map-region.is-data-state:hover { stroke: var(--purple-dark); stroke-width: 2.4; }
-.state-map-region.is-data-state:focus-visible { outline: none; stroke: var(--purple-dark); stroke-width: 3; }
 .state-map-region.is-selected { fill: var(--purple-dark) !important; stroke: #fff; stroke-width: 2.4; }
+.state-map-region.is-data-state:focus { outline: 0 !important; }
+.state-map-region.is-data-state:focus-visible { outline: 0 !important; stroke: var(--focus); stroke-width: 3; }
 .state-map-count { fill: #263244; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; font-family: inherit; font-size: 23px; font-weight: 750; pointer-events: none; user-select: none; }
 .state-map-count.is-selected { fill: #fff; stroke: var(--purple-dark); }
 .state-map-attribution { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
