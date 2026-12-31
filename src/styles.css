@@ -451,19 +451,16 @@ footer {
 
 .results-main { min-width: 0; }
 .state-map-rail { position: sticky; top: 18px; width: 280px; }
-.state-map-panel { padding: 15px; border: 1px solid var(--border); border-radius: 15px; background: #fff; box-shadow: 0 5px 17px rgba(29, 39, 53, .035); }
+.state-map-panel { padding: 17px; border: 1px solid var(--border); border-radius: 15px; background: #fff; box-shadow: 0 8px 24px rgba(29, 39, 53, .06); }
 .state-map-heading { margin: 0 0 10px; color: var(--text); font-size: 17px; line-height: 1.3; }
 .state-map-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .state-map-region { fill: #e9ebef; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .state-map-region.is-data-state { cursor: pointer; transition: fill .16s ease, stroke-width .16s ease; }
 .state-map-region.is-data-state:hover { stroke: var(--purple-dark); stroke-width: 2.4; }
 .state-map-region.is-data-state:focus-visible { outline: none; stroke: var(--purple-dark); stroke-width: 3; }
-.state-map-region.is-selected { fill: var(--purple-dark) !important; stroke: #392543; stroke-width: 2.4; }
+.state-map-region.is-selected { fill: var(--purple-dark) !important; stroke: #fff; stroke-width: 2.4; }
 .state-map-count { fill: #263244; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; font-family: inherit; font-size: 23px; font-weight: 750; pointer-events: none; user-select: none; }
 .state-map-count.is-selected { fill: #fff; stroke: var(--purple-dark); }
-.state-map-delhi { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--lavender-border); border-radius: 9px; background: var(--lavender); color: var(--purple-dark); font-weight: 650; cursor: pointer; }
-.state-map-delhi.is-selected { border-color: var(--purple-dark); background: var(--purple-dark); color: #fff; }
-.state-map-delhi:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .state-map-attribution { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .state-map-attribution a { color: var(--purple-dark); text-underline-offset: 2px; }
 .state-map-loading { min-height: 140px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 15px; background: #fff; color: var(--muted); font-size: 13px; }

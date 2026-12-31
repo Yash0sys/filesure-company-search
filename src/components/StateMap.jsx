@@ -41,8 +41,6 @@ export default function StateMap({ counts, selected, onSelect }) {
     toggleState(name);
   }
 
-  const delhiCount = Number(counts.Delhi) || 0;
-
   return (
     <section className="state-map-panel" aria-labelledby="state-map-heading">
       <h2 className="state-map-heading" id="state-map-heading">Matches by state</h2>
@@ -101,14 +99,6 @@ export default function StateMap({ counts, selected, onSelect }) {
           );
         })}
       </svg>
-      <button
-        className={`state-map-delhi${selected === 'Delhi' ? ' is-selected' : ''}`}
-        type="button"
-        aria-pressed={selected === 'Delhi'}
-        onClick={() => toggleState('Delhi')}
-      >
-        Delhi ({delhiCount})
-      </button>
       <p className="state-map-attribution">
         Map: <a href="https://github.com/VictorCazanave/svg-maps">@svg-maps/india</a>,{' '}
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
