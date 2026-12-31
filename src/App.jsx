@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCompanies } from './data/loadCompanies.js';
 import { buildIndex, search } from './search/search.js';
 import { useUrlState } from './hooks/useUrlState.js';
@@ -8,6 +8,8 @@ import ResultList from './components/ResultList.jsx';
 import SearchBox from './components/SearchBox.jsx';
 
 const PAGE_SIZE = 20;
+const StateMap = lazy(() => import('./components/StateMap.jsx'));
+const MAP_LAYOUT_QUERY = '(min-width: 960px)';
 
 export default function App() {
   const [companies, setCompanies] = useState([]);
@@ -17,6 +19,10 @@ export default function App() {
   const searchInputRef = useRef(null);
   const deferredQuery = useDeferredValue(urlState.query);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [isWideMapLayout, setIsWideMapLayout] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia(MAP_LAYOUT_QUERY).matches
+  ));
+  const [mapExpanded, setMapExpanded] = useState(false);
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -34,6 +40,14 @@ export default function App() {
       });
     return () => { isCurrentRequest = false; controller.abort(); };
   }, [retryCount]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(MAP_LAYOUT_QUERY);
+    const updateLayout = () => setIsWideMapLayout(mediaQuery.matches);
+    updateLayout();
+    mediaQuery.addEventListener('change', updateLayout);
+    return () => mediaQuery.removeEventListener('change', updateLayout);
+  }, []);
 
   const index = useMemo(() => (companies.length ? buildIndex(companies) : null), [companies]);
   const nameCounts = useMemo(() => {
@@ -64,6 +78,9 @@ export default function App() {
 
   const hasFilters = Boolean(urlState.state || urlState.status);
   const hiddenByFilters = result && result.results.length === 0 && result.totalResultsBeforeFilters > 0 && hasFilters;
+  const showStateMap = status === 'ready' && Boolean(result
+    && (result.results.length > 0 || hiddenByFilters)
+    && !(result.mode === 'browse' && !hasFilters));
   const allClose = result?.results.length > 0 && result.mode === 'name' && result.results.every((item) => item.level === 'C');
   let messageKind = null;
   if (result?.mode === 'hint') messageKind = result.hint;
@@ -73,6 +90,27 @@ export default function App() {
   else if (result?.numberMatchType === 'closest' && result.results.length) messageKind = 'number-closest';
   else if (result && result.results.length === 0 && result.mode !== 'hint') messageKind = 'none';
   else if (result?.mode === 'browse' && !hasFilters) messageKind = 'empty';
+
+  useEffect(() => {
+    if (!showStateMap) setMapExpanded(false);
+  }, [showStateMap]);
+
+  const resultDetails = result ? (
+    <>
+      {result.results.length > 0 && !hiddenByFilters && !(result.mode === 'browse' && !hasFilters) && <p className="company-count" aria-live="polite">
+        <strong>{hiddenByFilters ? result.totalResultsBeforeFilters : result.results.length}</strong>{' '}
+        {hiddenByFilters ? 'matches before filters' : result.results.length === 1 ? 'company found' : 'companies found'}
+        {result.mode === 'number' && result.numberMatchLabel && <span className="number-match-label">{result.numberMatchLabel}</span>}
+      </p>}
+      {messageKind && <Message kind={messageKind} query={urlState.query} filterCount={result.totalResultsBeforeFilters} numberMatchMessage={result.numberMatchMessage} onClearFilters={clearFilters} />}
+      {result.results.length > 0 && !(result.mode === 'browse' && !hasFilters) && (
+        <>
+          <ResultList results={result.results.slice(0, visibleCount)} nameCounts={nameCounts} numberMatchLabel={result.numberMatchLabel} />
+          {visibleCount < result.results.length && <button className="show-more" type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>Show more</button>}
+        </>
+      )}
+    </>
+  ) : null;
 
   return (
     <div className="page-shell">
@@ -89,18 +127,48 @@ export default function App() {
             <Filters states={index.states} statuses={index.statuses} state={urlState.state} status={urlState.status}
               stateCounts={result.stateCounts} statusCounts={result.statusCounts}
               onChange={update} onClear={clearFilters} />
-            {result.results.length > 0 && !hiddenByFilters && !(result.mode === 'browse' && !hasFilters) && <p className="company-count" aria-live="polite">
-              <strong>{hiddenByFilters ? result.totalResultsBeforeFilters : result.results.length}</strong>{' '}
-              {hiddenByFilters ? 'matches before filters' : result.results.length === 1 ? 'company found' : 'companies found'}
-              {result.mode === 'number' && result.numberMatchLabel && <span className="number-match-label">{result.numberMatchLabel}</span>}
-            </p>}
-            {messageKind && <Message kind={messageKind} query={urlState.query} filterCount={result.totalResultsBeforeFilters} numberMatchMessage={result.numberMatchMessage} onClearFilters={clearFilters} />}
-            {result.results.length > 0 && !(result.mode === 'browse' && !hasFilters) && (
-              <>
-                <ResultList results={result.results.slice(0, visibleCount)} nameCounts={nameCounts} numberMatchLabel={result.numberMatchLabel} />
-                {visibleCount < result.results.length && <button className="show-more" type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>Show more</button>}
-              </>
-            )}
+            {showStateMap ? (
+              <section className="results-layout" aria-label="Company matches and state map">
+                <div className="results-main">
+                  {!isWideMapLayout && (
+                    <>
+                      <button
+                        className="state-map-toggle"
+                        type="button"
+                        aria-expanded={mapExpanded}
+                        aria-controls="state-map-mobile"
+                        onClick={() => setMapExpanded((expanded) => !expanded)}
+                      >
+                        {mapExpanded ? 'Hide map' : 'Show map'}
+                      </button>
+                      <div id="state-map-mobile" className={`state-map-mobile${mapExpanded ? ' is-open' : ''}`}>
+                        {mapExpanded && (
+                          <Suspense fallback={<div className="state-map-loading">Loading map…</div>}>
+                            <StateMap
+                              counts={result.stateCounts}
+                              selected={urlState.state}
+                              onSelect={(state) => update({ state })}
+                            />
+                          </Suspense>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  {resultDetails}
+                </div>
+                {isWideMapLayout && (
+                  <aside className="state-map-rail" aria-label="Matches by state">
+                    <Suspense fallback={<div className="state-map-loading">Loading map…</div>}>
+                      <StateMap
+                        counts={result.stateCounts}
+                        selected={urlState.state}
+                        onSelect={(state) => update({ state })}
+                      />
+                    </Suspense>
+                  </aside>
+                )}
+              </section>
+            ) : resultDetails}
           </>
         )}
       </main>
